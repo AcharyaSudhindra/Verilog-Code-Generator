@@ -1,0 +1,7 @@
+{
+  "kind": "counter_tb",
+  "name": "example_counter_tb",
+  "options": {
+    "width": 12
+  }
+}

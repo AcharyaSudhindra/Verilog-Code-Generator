@@ -51,6 +51,37 @@ TEMPLATE_METADATA: dict[str, dict[str, Any]] = {
             {"name": "width", "label": "Width", "type": "number", "min": 1, "default": 8},
         ],
     },
+    "counter_tb": {
+        "description": "Testbench for counter with clock/reset/enable stimulus.",
+        "fields": [
+            {"name": "width", "label": "Width", "type": "number", "min": 1, "default": 8},
+        ],
+    },
+    "adder_tb": {
+        "description": "Testbench for adder with vector stimulus patterns.",
+        "fields": [
+            {"name": "width", "label": "Width", "type": "number", "min": 1, "default": 8},
+        ],
+    },
+    "mux_tb": {
+        "description": "Testbench for mux sweeping select line across all inputs.",
+        "fields": [
+            {"name": "width", "label": "Width", "type": "number", "min": 1, "default": 8},
+            {"name": "inputs", "label": "Inputs", "type": "number", "min": 2, "default": 4},
+        ],
+    },
+    "register_tb": {
+        "description": "Testbench for register with reset and enable activity.",
+        "fields": [
+            {"name": "width", "label": "Width", "type": "number", "min": 1, "default": 8},
+        ],
+    },
+    "alu_tb": {
+        "description": "Testbench for ALU cycling across opcode operations.",
+        "fields": [
+            {"name": "width", "label": "Width", "type": "number", "min": 1, "default": 8},
+        ],
+    },
 }
 
 

@@ -26,6 +26,7 @@ def build_parser() -> argparse.ArgumentParser:
     generate.add_argument("--width", type=int, help="Data width for templates that support it.")
     generate.add_argument("--inputs", type=int, help="Input count for mux templates.")
     generate.add_argument("--reset-value", type=int, help="Reset value for sequential templates.")
+    generate.add_argument("--dut-name", help="DUT instance name for testbench templates.")
     generate.add_argument("--out", help="Output Verilog file. Defaults to stdout.")
 
     generate_spec = subparsers.add_parser("generate-spec", help="Generate a module from a JSON spec.")
@@ -72,6 +73,8 @@ def _options_from_args(args: argparse.Namespace) -> dict[str, object]:
         options["inputs"] = args.inputs
     if args.reset_value is not None:
         options["reset_value"] = args.reset_value
+    if args.dut_name is not None:
+        options["dut_name"] = args.dut_name
     return options
 
 

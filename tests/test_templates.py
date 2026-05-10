@@ -26,3 +26,16 @@ class TemplateTests(unittest.TestCase):
     def test_unknown_template_is_rejected(self):
         with self.assertRaises(VerilogError):
             generate_template("fifo", "my_fifo", {})
+
+    def test_counter_testbench_contains_clock_and_dut_instance(self):
+        rendered = generate_template("counter_tb", "counter_tb_smoke", {"width": 16}).render()
+
+        self.assertIn("module counter_tb_smoke", rendered)
+        self.assertIn("always #5 clk = ~clk;", rendered)
+        self.assertIn("counter #(.WIDTH(16)) dut (", rendered)
+
+    def test_mux_testbench_sweeps_select(self):
+        rendered = generate_template("mux_tb", "mux_tb_smoke", {"width": 4, "inputs": 4}).render()
+
+        self.assertIn("for (i = 0; i < 4; i = i + 1)", rendered)
+        self.assertIn("mux #(.WIDTH(4), .SEL_WIDTH(2)) dut (", rendered)

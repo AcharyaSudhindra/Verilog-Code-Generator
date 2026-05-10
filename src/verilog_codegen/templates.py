@@ -158,12 +158,197 @@ def alu(name: str, options: dict[str, object]) -> Module:
     )
 
 
+def counter_tb(name: str, options: dict[str, object]) -> Module:
+    validate_identifier(name, "module name")
+    dut_name = str(options.get("dut_name", "dut"))
+    validate_identifier(dut_name, "DUT instance name")
+    width = _positive_int(options, "width", 8)
+
+    return Module(
+        name=name,
+        declarations=[
+            "reg clk;",
+            "reg rst_n;",
+            "reg enable;",
+            f"wire [{width - 1}:0] count;",
+            "",
+            f"counter #(.WIDTH({width})) {dut_name} (",
+            "  .clk(clk),",
+            "  .rst_n(rst_n),",
+            "  .enable(enable),",
+            "  .count(count)",
+            ");",
+        ],
+        body=[
+            "always #5 clk = ~clk;",
+            "",
+            "initial begin",
+            "  clk = 1'b0;",
+            "  rst_n = 1'b0;",
+            "  enable = 1'b0;",
+            "  #20 rst_n = 1'b1;",
+            "  #10 enable = 1'b1;",
+            "  #100 $finish;",
+            "end",
+        ],
+    )
+
+
+def adder_tb(name: str, options: dict[str, object]) -> Module:
+    validate_identifier(name, "module name")
+    dut_name = str(options.get("dut_name", "dut"))
+    validate_identifier(dut_name, "DUT instance name")
+    width = _positive_int(options, "width", 8)
+
+    return Module(
+        name=name,
+        declarations=[
+            f"reg [{width - 1}:0] a;",
+            f"reg [{width - 1}:0] b;",
+            "reg cin;",
+            f"wire [{width - 1}:0] sum;",
+            "wire cout;",
+            "",
+            f"adder #(.WIDTH({width})) {dut_name} (",
+            "  .a(a),",
+            "  .b(b),",
+            "  .cin(cin),",
+            "  .sum(sum),",
+            "  .cout(cout)",
+            ");",
+        ],
+        body=[
+            "initial begin",
+            "  a = '0; b = '0; cin = 1'b0;",
+            f"  #10 a = {width}'d12; b = {width}'d3; cin = 1'b0;",
+            f"  #10 a = {width}'d255; b = {width}'d1; cin = 1'b1;",
+            "  #10 $finish;",
+            "end",
+        ],
+    )
+
+
+def mux_tb(name: str, options: dict[str, object]) -> Module:
+    validate_identifier(name, "module name")
+    dut_name = str(options.get("dut_name", "dut"))
+    validate_identifier(dut_name, "DUT instance name")
+    width = _positive_int(options, "width", 8)
+    inputs = _positive_int(options, "inputs", 4)
+    if inputs < 2:
+        raise VerilogError("Option 'inputs' must be at least 2")
+    sel_width = max(1, (inputs - 1).bit_length())
+
+    decls = [f"reg [{width - 1}:0] in{i};" for i in range(inputs)]
+    decls.extend([f"reg [{sel_width - 1}:0] sel;", f"wire [{width - 1}:0] out;", ""])
+    decls.append(f"mux #(.WIDTH({width}), .SEL_WIDTH({sel_width})) {dut_name} (")
+    decls.extend([f"  .in{i}(in{i})," for i in range(inputs)])
+    decls.extend(["  .sel(sel),", "  .out(out)", ");"])
+
+    body = ["integer i;", "initial begin"]
+    for i in range(inputs):
+        body.append(f"  in{i} = {width}'d{i + 1};")
+    body.extend(
+        [
+            "  for (i = 0; i < %d; i = i + 1) begin" % inputs,
+            "    sel = i;",
+            "    #10;",
+            "  end",
+            "  #10 $finish;",
+            "end",
+        ]
+    )
+
+    return Module(name=name, declarations=decls, body=body)
+
+
+def register_tb(name: str, options: dict[str, object]) -> Module:
+    validate_identifier(name, "module name")
+    dut_name = str(options.get("dut_name", "dut"))
+    validate_identifier(dut_name, "DUT instance name")
+    width = _positive_int(options, "width", 8)
+
+    return Module(
+        name=name,
+        declarations=[
+            "reg clk;",
+            "reg rst_n;",
+            "reg enable;",
+            f"reg [{width - 1}:0] d;",
+            f"wire [{width - 1}:0] q;",
+            "",
+            f"register #(.WIDTH({width})) {dut_name} (",
+            "  .clk(clk),",
+            "  .rst_n(rst_n),",
+            "  .enable(enable),",
+            "  .d(d),",
+            "  .q(q)",
+            ");",
+        ],
+        body=[
+            "always #5 clk = ~clk;",
+            "",
+            "initial begin",
+            "  clk = 1'b0; rst_n = 1'b0; enable = 1'b0; d = '0;",
+            "  #20 rst_n = 1'b1;",
+            f"  #10 enable = 1'b1; d = {width}'d17;",
+            f"  #10 d = {width}'d23;",
+            "  #10 enable = 1'b0;",
+            "  #20 $finish;",
+            "end",
+        ],
+    )
+
+
+def alu_tb(name: str, options: dict[str, object]) -> Module:
+    validate_identifier(name, "module name")
+    dut_name = str(options.get("dut_name", "dut"))
+    validate_identifier(dut_name, "DUT instance name")
+    width = _positive_int(options, "width", 8)
+
+    return Module(
+        name=name,
+        declarations=[
+            f"reg [{width - 1}:0] a;",
+            f"reg [{width - 1}:0] b;",
+            "reg [2:0] op;",
+            f"wire [{width - 1}:0] result;",
+            "wire zero;",
+            "",
+            f"alu #(.WIDTH({width})) {dut_name} (",
+            "  .a(a),",
+            "  .b(b),",
+            "  .op(op),",
+            "  .result(result),",
+            "  .zero(zero)",
+            ");",
+        ],
+        body=[
+            "initial begin",
+            f"  a = {width}'d9; b = {width}'d3;",
+            "  op = 3'd0; #10;",
+            "  op = 3'd1; #10;",
+            "  op = 3'd2; #10;",
+            "  op = 3'd3; #10;",
+            "  op = 3'd4; #10;",
+            "  op = 3'd5; #10;",
+            "  op = 3'd6; #10;",
+            "  #10 $finish;",
+            "end",
+        ],
+    )
+
+
 TEMPLATE_REGISTRY: dict[str, TemplateFactory] = {
     "counter": counter,
     "adder": adder,
     "mux": mux,
     "register": register,
     "alu": alu,
+    "counter_tb": counter_tb,
+    "adder_tb": adder_tb,
+    "mux_tb": mux_tb,
+    "register_tb": register_tb,
+    "alu_tb": alu_tb,
 }
 
 
