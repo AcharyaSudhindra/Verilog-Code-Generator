@@ -1,0 +1,8 @@
+{
+  "kind": "mux",
+  "name": "example_mux",
+  "options": {
+    "width": 8,
+    "inputs": 4
+  }
+}

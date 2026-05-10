@@ -1,0 +1,8 @@
+{
+  "kind": "counter",
+  "name": "example_counter",
+  "options": {
+    "width": 12,
+    "reset_value": 0
+  }
+}

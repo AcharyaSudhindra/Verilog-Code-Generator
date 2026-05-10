@@ -1,0 +1,7 @@
+{
+  "kind": "alu",
+  "name": "example_alu",
+  "options": {
+    "width": 16
+  }
+}
