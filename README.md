@@ -1,46 +1,83 @@
 # Verilog Code Generator
 
-A small Python project for generating clean, synthesizable Verilog modules from command-line options or JSON specs.
+A Python toolkit for generating clean, synthesizable Verilog modules from reusable templates.
 
-The project is built around four ideas:
+It supports:
+- CLI generation with direct flags
+- JSON-driven generation for repeatable workflows
+- A local browser UI for quick interactive generation
+- A small core library you can import in Python scripts
 
-- A lightweight Python representation of Verilog modules, parameters, ports, signals, and statements.
-- A template library for common RTL blocks.
-- A CLI that works both with direct flags and reusable JSON specifications.
-- Tests and examples so generated Verilog stays predictable as the project grows.
+## Features
 
-Current built-in generators:
+- Built-in templates:
+  - `counter`: Synchronous up-counter with active-low reset and enable
+  - `adder`: Combinational adder with carry in/out
+  - `mux`: Parameterized N-input combinational multiplexer
+  - `register`: D register with active-low reset and enable
+  - `alu`: Compact combinational ALU (add/sub/and/or/xor/shift/pass-through)
+- Strong input validation for names and numeric options
+- Deterministic code rendering suitable for testing and CI checks
+- Unit tests for spec parsing and template behavior
 
-- `counter`: parameterized up-counter with reset and enable.
-- `adder`: combinational parameterized adder.
-- `mux`: parameterized N-input mux.
-- `register`: parameterized D flip-flop register with reset and enable.
-- `alu`: simple combinational ALU with add, sub, and, or, xor, shift-left, shift-right, and pass-through operations.
+## Project Structure
 
-## Quick Start
-
-```powershell
-python -m verilog_codegen.cli list
-python -m verilog_codegen.cli generate counter --name tick_counter --width 16 --out build/tick_counter.v
-python -m verilog_codegen.cli generate-spec examples/counter.json --out build/counter_from_spec.v
+```text
+src/verilog_codegen/
+  core.py         Verilog model + renderer primitives
+  templates.py    Built-in module generators
+  spec.py         JSON spec parsing/validation
+  cli.py          Command-line interface
+  web.py          Local web app + JSON API
+web/              Static frontend assets
+examples/         Example generation specs
+scripts/          Helper scripts
+tests/            Unit tests
 ```
 
-Run the local web app:
+## Requirements
+
+- Python 3.9+
+
+## Installation
+
+### 1) Clone and install in editable mode
 
 ```powershell
-$env:PYTHONPATH="src"
-python -m verilog_codegen.web --port 8000
-```
-
-Then open `http://127.0.0.1:8000`.
-
-After installing the package locally, you can also use:
-
-```powershell
+git clone <your-repo-url>
+cd "Verilog Testbench Generator"
 pip install -e .
-verilog-gen generate alu --name tiny_alu --width 8 --out build/tiny_alu.v
-verilog-gen-web --port 8000
 ```
+
+### 2) Verify installation
+
+```powershell
+verilog-gen list
+```
+
+Expected output includes: `adder`, `alu`, `counter`, `mux`, `register`.
+
+## Quick Start (CLI)
+
+### List available templates
+
+```powershell
+verilog-gen list
+```
+
+### Generate from template options
+
+```powershell
+verilog-gen generate counter --name tick_counter --width 16 --out build/tick_counter.v
+```
+
+### Generate from JSON spec
+
+```powershell
+verilog-gen generate-spec examples/counter.json --out build/counter_from_spec.v
+```
+
+If `--out` is omitted, Verilog is printed to stdout.
 
 ## JSON Spec Format
 
@@ -55,34 +92,80 @@ verilog-gen-web --port 8000
 }
 ```
 
-Use `kind` to select a template, `name` for the module name, and `options` for template-specific settings.
+Field guide:
+- `kind`: Template name (`counter`, `adder`, `mux`, `register`, `alu`)
+- `name`: Verilog module identifier
+- `options`: Template-specific settings
+
+## Web App
+
+Run the local web interface:
+
+```powershell
+$env:PYTHONPATH="src"
+python -m verilog_codegen.web --host 127.0.0.1 --port 8000
+```
+
+Then open: [http://127.0.0.1:8000](http://127.0.0.1:8000)
+
+Installed-script alternative:
+
+```powershell
+verilog-gen-web --port 8000
+```
+
+### Web API Endpoints
+
+- `GET /api/templates`: Returns available templates and option metadata
+- `POST /api/generate`: Generates Verilog from payload:
+
+```json
+{
+  "kind": "adder",
+  "name": "my_adder",
+  "options": {
+    "width": 8
+  }
+}
+```
+
+## Python Library Usage
+
+```python
+from verilog_codegen.templates import generate_template
+
+module = generate_template("adder", "add8", {"width": 8})
+print(module.render())
+```
 
 ## Development
 
-Run tests:
+### Run tests
 
 ```powershell
 $env:PYTHONPATH="src"
 python -m unittest discover -s tests
 ```
 
-Generate every example:
+### Generate all example outputs
 
 ```powershell
 python scripts/generate_examples.py
 ```
 
-## Project Layout
+## Code Quality Notes
 
-```text
-src/verilog_codegen/
-  cli.py          Command-line interface
-  core.py         Verilog data model and renderer
-  templates.py    Built-in RTL generators
-  spec.py         JSON spec loading and validation
-  web.py          Local frontend server and JSON API
-web/              Browser UI assets
-examples/         Example JSON specs
-scripts/          Helper scripts
-tests/            Unit tests
-```
+Current status:
+- Clean separation between rendering core, template logic, interfaces, and specs
+- Good baseline validation and error handling (`VerilogError`)
+- Passing tests for key behaviors
+
+Potential future improvements:
+- Add CLI and web API integration tests
+- Add template snapshots/golden-file tests for regression safety
+- Add linting and formatting gates (for example, Ruff/Black)
+- Add CI workflow for test automation
+
+## License
+
+MIT
