@@ -2,8 +2,6 @@
 
 A small Python project for generating clean, synthesizable Verilog modules from command-line options or JSON specs.
 
-## Brainstormed Scope
-
 The project is built around four ideas:
 
 - A lightweight Python representation of Verilog modules, parameters, ports, signals, and statements.
