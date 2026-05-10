@@ -25,11 +25,27 @@ async function init() {
 
 function renderTemplateOptions() {
   templateSelect.innerHTML = "";
+  const rtlGroup = document.createElement("optgroup");
+  rtlGroup.label = "RTL Modules";
+  const tbGroup = document.createElement("optgroup");
+  tbGroup.label = "Testbenches";
+
   for (const template of templates) {
     const option = document.createElement("option");
     option.value = template.kind;
     option.textContent = template.label || labelFromKind(template.kind);
-    templateSelect.appendChild(option);
+    if (template.kind.endsWith("_tb")) {
+      tbGroup.appendChild(option);
+    } else {
+      rtlGroup.appendChild(option);
+    }
+  }
+
+  if (rtlGroup.children.length > 0) {
+    templateSelect.appendChild(rtlGroup);
+  }
+  if (tbGroup.children.length > 0) {
+    templateSelect.appendChild(tbGroup);
   }
 }
 
@@ -112,6 +128,13 @@ function selectedTemplate() {
 }
 
 function labelFromKind(kind) {
+  if (kind.endsWith("_tb")) {
+    const base = kind.slice(0, -3);
+    return `${base
+      .split("_")
+      .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+      .join(" ")} Testbench`;
+  }
   return kind
     .split("_")
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))

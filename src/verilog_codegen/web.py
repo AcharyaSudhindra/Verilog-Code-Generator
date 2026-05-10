@@ -104,6 +104,11 @@ class VerilogWebHandler(SimpleHTTPRequestHandler):
             self.path = "/index.html"
         super().do_GET()
 
+    def end_headers(self) -> None:
+        # Keep frontend assets fresh during local development.
+        self.send_header("Cache-Control", "no-store, max-age=0")
+        super().end_headers()
+
     def do_POST(self) -> None:
         if self.path == "/api/generate":
             self._handle_generate()
