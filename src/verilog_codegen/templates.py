@@ -23,6 +23,14 @@ def _nonnegative_int(options: dict[str, object], key: str, default: int) -> int:
     return raw_value
 
 
+def _tb_dut(options: dict[str, object], default_module: str) -> tuple[str, str]:
+    dut_module = str(options.get("dut_module", default_module))
+    dut_name = str(options.get("dut_name", "dut"))
+    validate_identifier(dut_module, "DUT module name")
+    validate_identifier(dut_name, "DUT instance name")
+    return dut_module, dut_name
+
+
 def counter(name: str, options: dict[str, object]) -> Module:
     validate_identifier(name, "module name")
     width = _positive_int(options, "width", 8)
@@ -158,10 +166,47 @@ def alu(name: str, options: dict[str, object]) -> Module:
     )
 
 
+def comparator(name: str, options: dict[str, object]) -> Module:
+    validate_identifier(name, "module name")
+    width = _positive_int(options, "width", 8)
+    return Module(
+        name=name,
+        parameters=[Parameter("WIDTH", width)],
+        ports=[
+            Port("input", "a", "WIDTH"),
+            Port("input", "b", "WIDTH"),
+            Port("output", "eq"),
+            Port("output", "gt"),
+            Port("output", "lt"),
+        ],
+        body=[
+            "assign eq = (a == b);",
+            "assign gt = (a > b);",
+            "assign lt = (a < b);",
+        ],
+    )
+
+
+def decoder(name: str, options: dict[str, object]) -> Module:
+    validate_identifier(name, "module name")
+    select_bits = _positive_int(options, "select_bits", 2)
+    output_width = 1 << select_bits
+    return Module(
+        name=name,
+        parameters=[Parameter("SELECT_BITS", select_bits)],
+        ports=[
+            Port("input", "sel", "SELECT_BITS"),
+            Port("output", "out", output_width),
+        ],
+        body=[
+            "assign out = (1'b1 << sel);",
+        ],
+    )
+
+
 def counter_tb(name: str, options: dict[str, object]) -> Module:
     validate_identifier(name, "module name")
-    dut_name = str(options.get("dut_name", "dut"))
-    validate_identifier(dut_name, "DUT instance name")
+    dut_module, dut_name = _tb_dut(options, "counter")
     width = _positive_int(options, "width", 8)
 
     return Module(
@@ -172,7 +217,7 @@ def counter_tb(name: str, options: dict[str, object]) -> Module:
             "reg enable;",
             f"wire [{width - 1}:0] count;",
             "",
-            f"counter #(.WIDTH({width})) {dut_name} (",
+            f"{dut_module} #(.WIDTH({width})) {dut_name} (",
             "  .clk(clk),",
             "  .rst_n(rst_n),",
             "  .enable(enable),",
@@ -196,8 +241,7 @@ def counter_tb(name: str, options: dict[str, object]) -> Module:
 
 def adder_tb(name: str, options: dict[str, object]) -> Module:
     validate_identifier(name, "module name")
-    dut_name = str(options.get("dut_name", "dut"))
-    validate_identifier(dut_name, "DUT instance name")
+    dut_module, dut_name = _tb_dut(options, "adder")
     width = _positive_int(options, "width", 8)
 
     return Module(
@@ -209,7 +253,7 @@ def adder_tb(name: str, options: dict[str, object]) -> Module:
             f"wire [{width - 1}:0] sum;",
             "wire cout;",
             "",
-            f"adder #(.WIDTH({width})) {dut_name} (",
+            f"{dut_module} #(.WIDTH({width})) {dut_name} (",
             "  .a(a),",
             "  .b(b),",
             "  .cin(cin),",
@@ -230,8 +274,7 @@ def adder_tb(name: str, options: dict[str, object]) -> Module:
 
 def mux_tb(name: str, options: dict[str, object]) -> Module:
     validate_identifier(name, "module name")
-    dut_name = str(options.get("dut_name", "dut"))
-    validate_identifier(dut_name, "DUT instance name")
+    dut_module, dut_name = _tb_dut(options, "mux")
     width = _positive_int(options, "width", 8)
     inputs = _positive_int(options, "inputs", 4)
     if inputs < 2:
@@ -240,7 +283,7 @@ def mux_tb(name: str, options: dict[str, object]) -> Module:
 
     decls = [f"reg [{width - 1}:0] in{i};" for i in range(inputs)]
     decls.extend([f"reg [{sel_width - 1}:0] sel;", f"wire [{width - 1}:0] out;", ""])
-    decls.append(f"mux #(.WIDTH({width}), .SEL_WIDTH({sel_width})) {dut_name} (")
+    decls.append(f"{dut_module} #(.WIDTH({width}), .SEL_WIDTH({sel_width})) {dut_name} (")
     decls.extend([f"  .in{i}(in{i})," for i in range(inputs)])
     decls.extend(["  .sel(sel),", "  .out(out)", ");"])
 
@@ -263,8 +306,7 @@ def mux_tb(name: str, options: dict[str, object]) -> Module:
 
 def register_tb(name: str, options: dict[str, object]) -> Module:
     validate_identifier(name, "module name")
-    dut_name = str(options.get("dut_name", "dut"))
-    validate_identifier(dut_name, "DUT instance name")
+    dut_module, dut_name = _tb_dut(options, "register")
     width = _positive_int(options, "width", 8)
 
     return Module(
@@ -276,7 +318,7 @@ def register_tb(name: str, options: dict[str, object]) -> Module:
             f"reg [{width - 1}:0] d;",
             f"wire [{width - 1}:0] q;",
             "",
-            f"register #(.WIDTH({width})) {dut_name} (",
+            f"{dut_module} #(.WIDTH({width})) {dut_name} (",
             "  .clk(clk),",
             "  .rst_n(rst_n),",
             "  .enable(enable),",
@@ -301,8 +343,7 @@ def register_tb(name: str, options: dict[str, object]) -> Module:
 
 def alu_tb(name: str, options: dict[str, object]) -> Module:
     validate_identifier(name, "module name")
-    dut_name = str(options.get("dut_name", "dut"))
-    validate_identifier(dut_name, "DUT instance name")
+    dut_module, dut_name = _tb_dut(options, "alu")
     width = _positive_int(options, "width", 8)
 
     return Module(
@@ -314,7 +355,7 @@ def alu_tb(name: str, options: dict[str, object]) -> Module:
             f"wire [{width - 1}:0] result;",
             "wire zero;",
             "",
-            f"alu #(.WIDTH({width})) {dut_name} (",
+            f"{dut_module} #(.WIDTH({width})) {dut_name} (",
             "  .a(a),",
             "  .b(b),",
             "  .op(op),",
@@ -338,17 +379,82 @@ def alu_tb(name: str, options: dict[str, object]) -> Module:
     )
 
 
+def comparator_tb(name: str, options: dict[str, object]) -> Module:
+    validate_identifier(name, "module name")
+    dut_module, dut_name = _tb_dut(options, "comparator")
+    width = _positive_int(options, "width", 8)
+    return Module(
+        name=name,
+        declarations=[
+            f"reg [{width - 1}:0] a;",
+            f"reg [{width - 1}:0] b;",
+            "wire eq;",
+            "wire gt;",
+            "wire lt;",
+            "",
+            f"{dut_module} #(.WIDTH({width})) {dut_name} (",
+            "  .a(a),",
+            "  .b(b),",
+            "  .eq(eq),",
+            "  .gt(gt),",
+            "  .lt(lt)",
+            ");",
+        ],
+        body=[
+            "initial begin",
+            f"  a = {width}'d5; b = {width}'d5; #10;",
+            f"  a = {width}'d9; b = {width}'d2; #10;",
+            f"  a = {width}'d1; b = {width}'d7; #10;",
+            "  #10 $finish;",
+            "end",
+        ],
+    )
+
+
+def decoder_tb(name: str, options: dict[str, object]) -> Module:
+    validate_identifier(name, "module name")
+    dut_module, dut_name = _tb_dut(options, "decoder")
+    select_bits = _positive_int(options, "select_bits", 2)
+    output_width = 1 << select_bits
+    return Module(
+        name=name,
+        declarations=[
+            f"reg [{select_bits - 1}:0] sel;",
+            f"wire [{output_width - 1}:0] out;",
+            "",
+            f"{dut_module} #(.SELECT_BITS({select_bits})) {dut_name} (",
+            "  .sel(sel),",
+            "  .out(out)",
+            ");",
+        ],
+        body=[
+            "integer i;",
+            "initial begin",
+            f"  for (i = 0; i < {output_width}; i = i + 1) begin",
+            "    sel = i;",
+            "    #10;",
+            "  end",
+            "  #10 $finish;",
+            "end",
+        ],
+    )
+
+
 TEMPLATE_REGISTRY: dict[str, TemplateFactory] = {
     "counter": counter,
     "adder": adder,
     "mux": mux,
     "register": register,
     "alu": alu,
+    "comparator": comparator,
+    "decoder": decoder,
     "counter_tb": counter_tb,
     "adder_tb": adder_tb,
     "mux_tb": mux_tb,
     "register_tb": register_tb,
     "alu_tb": alu_tb,
+    "comparator_tb": comparator_tb,
+    "decoder_tb": decoder_tb,
 }
 
 

@@ -51,16 +51,32 @@ TEMPLATE_METADATA: dict[str, dict[str, Any]] = {
             {"name": "width", "label": "Width", "type": "number", "min": 1, "default": 8},
         ],
     },
+    "comparator": {
+        "description": "Combinational comparator with eq/gt/lt outputs.",
+        "fields": [
+            {"name": "width", "label": "Width", "type": "number", "min": 1, "default": 8},
+        ],
+    },
+    "decoder": {
+        "description": "Binary-to-one-hot decoder.",
+        "fields": [
+            {"name": "select_bits", "label": "Select bits", "type": "number", "min": 1, "default": 2},
+        ],
+    },
     "counter_tb": {
         "description": "Testbench for counter with clock/reset/enable stimulus.",
         "fields": [
             {"name": "width", "label": "Width", "type": "number", "min": 1, "default": 8},
+            {"name": "dut_module", "label": "DUT module", "type": "text", "default": "counter"},
+            {"name": "dut_name", "label": "DUT instance", "type": "text", "default": "dut"},
         ],
     },
     "adder_tb": {
         "description": "Testbench for adder with vector stimulus patterns.",
         "fields": [
             {"name": "width", "label": "Width", "type": "number", "min": 1, "default": 8},
+            {"name": "dut_module", "label": "DUT module", "type": "text", "default": "adder"},
+            {"name": "dut_name", "label": "DUT instance", "type": "text", "default": "dut"},
         ],
     },
     "mux_tb": {
@@ -68,18 +84,40 @@ TEMPLATE_METADATA: dict[str, dict[str, Any]] = {
         "fields": [
             {"name": "width", "label": "Width", "type": "number", "min": 1, "default": 8},
             {"name": "inputs", "label": "Inputs", "type": "number", "min": 2, "default": 4},
+            {"name": "dut_module", "label": "DUT module", "type": "text", "default": "mux"},
+            {"name": "dut_name", "label": "DUT instance", "type": "text", "default": "dut"},
         ],
     },
     "register_tb": {
         "description": "Testbench for register with reset and enable activity.",
         "fields": [
             {"name": "width", "label": "Width", "type": "number", "min": 1, "default": 8},
+            {"name": "dut_module", "label": "DUT module", "type": "text", "default": "register"},
+            {"name": "dut_name", "label": "DUT instance", "type": "text", "default": "dut"},
         ],
     },
     "alu_tb": {
         "description": "Testbench for ALU cycling across opcode operations.",
         "fields": [
             {"name": "width", "label": "Width", "type": "number", "min": 1, "default": 8},
+            {"name": "dut_module", "label": "DUT module", "type": "text", "default": "alu"},
+            {"name": "dut_name", "label": "DUT instance", "type": "text", "default": "dut"},
+        ],
+    },
+    "comparator_tb": {
+        "description": "Testbench for comparator across equal/greater/less cases.",
+        "fields": [
+            {"name": "width", "label": "Width", "type": "number", "min": 1, "default": 8},
+            {"name": "dut_module", "label": "DUT module", "type": "text", "default": "comparator"},
+            {"name": "dut_name", "label": "DUT instance", "type": "text", "default": "dut"},
+        ],
+    },
+    "decoder_tb": {
+        "description": "Testbench for decoder sweeping all select values.",
+        "fields": [
+            {"name": "select_bits", "label": "Select bits", "type": "number", "min": 1, "default": 2},
+            {"name": "dut_module", "label": "DUT module", "type": "text", "default": "decoder"},
+            {"name": "dut_name", "label": "DUT instance", "type": "text", "default": "dut"},
         ],
     },
 }
@@ -94,7 +132,16 @@ class VerilogWebHandler(SimpleHTTPRequestHandler):
             self._send_json(
                 {
                     "templates": [
-                        {"kind": kind, **TEMPLATE_METADATA[kind]}
+                        {
+                            "kind": kind,
+                            **TEMPLATE_METADATA.get(
+                                kind,
+                                {
+                                    "description": f"{kind} template",
+                                    "fields": [],
+                                },
+                            ),
+                        }
                         for kind in sorted(TEMPLATE_REGISTRY)
                     ]
                 }

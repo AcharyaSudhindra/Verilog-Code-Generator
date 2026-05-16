@@ -10,6 +10,8 @@ RTL templates:
 - `mux`
 - `register`
 - `alu`
+- `comparator`
+- `decoder`
 
 Testbench templates:
 - `counter_tb`
@@ -17,6 +19,8 @@ Testbench templates:
 - `mux_tb`
 - `register_tb`
 - `alu_tb`
+- `comparator_tb`
+- `decoder_tb`
 
 ## Quick Start
 
@@ -57,6 +61,12 @@ verilog-gen generate-spec examples/counter_tb.json --out build/example_counter_t
 
 Optional testbench option:
 - `dut_name`: override DUT instance name (default: `dut`)
+- `dut_module`: override DUT module type (default depends on template, e.g. `counter`)
+
+Common options:
+- `width`: data width for supported templates
+- `inputs`: mux input count
+- `select_bits`: decoder select width
 
 ## Web App
 

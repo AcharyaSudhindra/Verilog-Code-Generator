@@ -39,3 +39,21 @@ class TemplateTests(unittest.TestCase):
 
         self.assertIn("for (i = 0; i < 4; i = i + 1)", rendered)
         self.assertIn("mux #(.WIDTH(4), .SEL_WIDTH(2)) dut (", rendered)
+
+    def test_testbench_accepts_custom_dut_module_and_instance_name(self):
+        rendered = generate_template(
+            "counter_tb",
+            "counter_tb_custom",
+            {"width": 8, "dut_module": "my_counter", "dut_name": "u_dut"},
+        ).render()
+        self.assertIn("my_counter #(.WIDTH(8)) u_dut (", rendered)
+
+    def test_comparator_template_renders_expected_outputs(self):
+        rendered = generate_template("comparator", "cmp8", {"width": 8}).render()
+        self.assertIn("output eq", rendered)
+        self.assertIn("assign gt = (a > b);", rendered)
+
+    def test_decoder_testbench_sweeps_all_select_values(self):
+        rendered = generate_template("decoder_tb", "decoder_tb_smoke", {"select_bits": 3}).render()
+        self.assertIn("for (i = 0; i < 8; i = i + 1)", rendered)
+        self.assertIn("decoder #(.SELECT_BITS(3)) dut (", rendered)

@@ -64,9 +64,13 @@ function renderFields() {
     const input = document.createElement("input");
     input.name = field.name;
     input.type = field.type;
-    input.min = field.min;
+    if (field.min !== undefined) {
+      input.min = field.min;
+    }
     input.value = field.default;
-    input.inputMode = "numeric";
+    if (field.type === "number") {
+      input.inputMode = "numeric";
+    }
     input.required = true;
 
     fieldWrapper.append(labelText, input);
@@ -118,7 +122,11 @@ function readOptions() {
   const options = {};
   const inputs = dynamicFields.querySelectorAll("input");
   for (const input of inputs) {
-    options[input.name] = Number.parseInt(input.value, 10);
+    if (input.type === "number") {
+      options[input.name] = Number.parseInt(input.value, 10);
+    } else {
+      options[input.name] = input.value.trim();
+    }
   }
   return options;
 }
@@ -151,9 +159,15 @@ function validateForm() {
 
   const inputs = dynamicFields.querySelectorAll("input");
   for (const input of inputs) {
-    const value = Number.parseInt(input.value, 10);
-    if (Number.isNaN(value) || value < Number(input.min)) {
-      setStatus(`Field ${input.name} must be at least ${input.min}.`, true);
+    if (input.type === "number") {
+      const value = Number.parseInt(input.value, 10);
+      if (Number.isNaN(value) || value < Number(input.min)) {
+        setStatus(`Field ${input.name} must be at least ${input.min}.`, true);
+        input.focus();
+        return false;
+      }
+    } else if (!input.value.trim()) {
+      setStatus(`Field ${input.name} is required.`, true);
       input.focus();
       return false;
     }
